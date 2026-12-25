@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard | HTS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#17233c}
+header{background:#101d38;color:white;padding:22px 6%;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0;color:#e4bd69}
+main{max-width:1100px;margin:30px auto;padding:0 18px}
+.card{background:white;border-radius:14px;padding:22px;margin-bottom:20px;box-shadow:0 3px 15px #0000000c}
+input,select,button{padding:12px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+input{width:100%;margin:8px 0 15px}
+button{background:#142344;color:white;border:0;cursor:pointer}
+button:hover{opacity:.85}
+.hidden{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.stat{background:#142344;color:white;padding:20px;border-radius:12px}
+.stat strong{display:block;font-size:28px;color:#e4bd69;margin-top:8px}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:left}
+th{background:#f5f5f5}
+.table-wrap{overflow-x:auto}
+#pesan{margin-top:12px;color:#a05b00}
+</style>
+</head>
+<body>
+
+<header>
+  <h2>HTS ADMIN</h2>
+  <button id="logout" class="hidden">Keluar</button>
+</header>
+
+<main>
+  <section id="login" class="card">
+    <h2>Login Admin HTS</h2>
+    <p>Masuk menggunakan akun Admin resmi.</p>
+    <form id="loginForm">
+      <label>Email</label>
+      <input id="email" type="email" required>
+      <label>Password</label>
+      <input id="password" type="password" required>
+      <button type="submit">Masuk Dashboard</button>
+    </form>
+    <p id="pesan"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <h2>Dashboard Pengelolaan HTS</h2>
+    <p>Healing Talks Foundation • Ilmu, Karakter, Aksi</p>
+
+    <div class="stats">
+      <div class="stat">Total Pendaftar<strong id="total">0</strong></div>
+      <div class="stat">Menunggu<strong id="menunggu">0</strong></div>
+      <div class="stat">Diterima<strong id="diterima">0</strong></div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <h3>Data Pendaftaran HTS</h3>
+      <button onclick="muatData()">Muat Ulang Data</button>
+      <p id="hasil"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Email</th>
+              <th>WhatsApp</th>
+              <th>Program</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="daftar"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "MASUKKAN_PROJECT_URL";
+const SUPABASE_KEY = "MASUKKAN_PUBLISHABLE_KEY";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const login = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const pesan = document.getElementById("pesan");
+const logout = document.getElementById("logout");
+
+document.getElementById("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  pesan.textContent = "Memeriksa akun...";
+
+  const { error } = await db.auth.signInWithPassword({
+    email: document.getElementById("email").value,
+    password: document.getElementById("password").value
+  });
+
+  if(error){
+    pesan.textContent = "Login gagal. Periksa email dan password.";
+    return;
+  }
+
+  await periksaAkses();
+});
+
+async function periksaAkses(){
+  const {data:{user}} = await db.auth.getUser();
+
+  if(!user){
+    tampilLogin();
+    return;
+  }
+
+  const {data, error} = await db
+    .from("profil_akses")
+    .select("peran")
+    .eq("id", user.id)
+    .single();
+
+  if(error || data?.peran !== "admin"){
+    await db.auth.signOut();
+    tampilLogin();
+    pesan.textContent = "Akses ditolak. Akun bukan Admin HTS.";
+    return;
+  }
+
+  login.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  logout.classList.remove("hidden");
+
+  await muatData();
+}
+
+function tampilLogin(){
+  login.classList.remove("hidden");
+  dashboard.classList.add("hidden");
+  logout.classList.add("hidden");
+}
+
+async function muatData(){
+  const hasil = document.getElementById("hasil");
+  hasil.textContent = "Memuat data...";
+
+  const {data, error} = await db
+    .from("pendaftaran_hts")
+    .select("*")
+    .order("created_at", {ascending:false});
+
+  if(error){
+    hasil.textContent = "Gagal mengambil data pendaftaran.";
+    console.error(error);
+    return;
+  }
+
+  document.getElementById("total").textContent = data.length;
+  document.getElementById("menunggu").textContent =
+    data.filter(x => x.status === "Menunggu").length;
+  document.getElementById("diterima").textContent =
+    data.filter(x => x.status === "Diterima").length;
+
+  const daftar = document.getElementById("daftar");
+  daftar.replaceChildren();
+
+  data.forEach(item => {
+    const tr = document.createElement("tr");
+
+    function cell(value){
+      const td = document.createElement("td");
+      td.textContent = value ?? "-";
+      tr.appendChild(td);
+    }
+
+    cell(item.nama);
+    cell(item.email);
+    cell(item.whatsapp);
+    cell(item.program);
+
+    const statusCell = document.createElement("td");
+    const select = document.createElement("select");
+
+    ["Menunggu","Diterima","Ditolak"].forEach(status => {
+      const option = document.createElement("option");
+      option.value = status;
+      option.textContent = status;
+      option.selected = item.status === status;
+      select.appendChild(option);
+    });
+
+    select.addEventListener("change", () =>
+      ubahStatus(item.id, select.value)
+    );
+
+    statusCell.appendChild(select);
+    tr.appendChild(statusCell);
+
+    const aksi = document.createElement("td");
+    const hapus = document.createElement("button");
+    hapus.textContent = "Hapus";
+    hapus.addEventListener("click", () => hapusData(item.id));
+    aksi.appendChild(hapus);
+    tr.appendChild(aksi);
+
+    daftar.appendChild(tr);
+  });
+
+  hasil.textContent = "Data berhasil dimuat.";
+}
+
+async function ubahStatus(id, status){
+  const {error} = await db
+    .from("pendaftaran_hts")
+    .update({status})
+    .eq("id",id);
+
+  if(error){
+    alert("Gagal mengubah status.");
+    return;
+  }
+
+  await muatData();
+}
+
+async function hapusData(id){
+  if(!confirm("Yakin ingin menghapus pendaftaran ini?")) return;
+
+  const {error} = await db
+    .from("pendaftaran_hts")
+    .delete()
+    .eq("id",id);
+
+  if(error){
+    alert("Gagal menghapus data.");
+    return;
+  }
+
+  await muatData();
+}
+
+logout.addEventListener("click", async () => {
+  await db.auth.signOut();
+  tampilLogin();
+});
+
+periksaAkses();
+</script>
+</body>
+</html>

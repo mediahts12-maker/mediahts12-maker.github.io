@@ -158,40 +158,71 @@ footer span{color:var(--gold)}
 }
 </style>
 
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+const SUPABASE_URL = "https://laahngaoctpslkwindfw.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_p1UevIMjRwZ7DXgF-FzsLg_9ffaZgMo";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 const pilihanProgram = document.getElementById("program");
 const keterangan = document.getElementById("keteranganProgram");
 
 const deskripsiProgram = {
-  "Fata Quran Academy":
-    "Pendaftaran peserta pembelajaran Al-Qur'an dan bimbingan membaca Al-Qur'an.",
-  "Sharing Time":
-    "Pendaftaran peserta kegiatan berbagi wawasan, pengalaman, dan inspirasi.",
-  "Kelas Bener Bareng":
-    "Pendaftaran peserta kelas pembelajaran dan pengembangan pengetahuan.",
-  "Public Speaking":
-    "Pendaftaran peserta pelatihan komunikasi dan berbicara di depan umum.",
-  "Youth Development":
-    "Pendaftaran peserta pengembangan karakter, kepemimpinan, dan potensi diri.",
-  "Social Movement":
-    "Pendaftaran peserta kegiatan sosial dan gerakan kemasyarakatan.",
-  "Volunteer HTS":
-    "Pendaftaran calon relawan yang ingin berkontribusi dalam kegiatan HTS."
+  "Fata Quran Academy": "Pendaftaran peserta pembelajaran Al-Qur'an.",
+  "Sharing Time": "Pendaftaran peserta kegiatan berbagi wawasan.",
+  "Kelas Bener Bareng": "Pendaftaran kelas pembelajaran.",
+  "Public Speaking": "Pendaftaran pelatihan komunikasi.",
+  "Youth Development": "Pendaftaran pengembangan karakter pemuda.",
+  "Social Movement": "Pendaftaran kegiatan sosial HTS.",
+  "Volunteer HTS": "Pendaftaran calon relawan HTS."
 };
 
 pilihanProgram.addEventListener("change", function() {
-  const pilihan = this.value;
-  keterangan.textContent = deskripsiProgram[pilihan] ||
+  keterangan.textContent = deskripsiProgram[this.value] ||
     "Pilih program untuk melihat keterangan pendaftaran.";
 });
 
 document.getElementById("formPendaftaran")
-.addEventListener("submit", function(event) {
+.addEventListener("submit", async function(event) {
   event.preventDefault();
-  document.getElementById("statusPendaftaran").textContent =
-    "Formulir sudah diisi. Sistem penyimpanan pendaftaran akan diaktifkan setelah database terhubung.";
+
+  const status = document.getElementById("statusPendaftaran");
+  status.textContent = "Mengirim pendaftaran...";
+
+  const data = {
+    nama: document.getElementById("nama").value.trim(),
+    email: document.getElementById("email").value.trim(),
+    whatsapp: document.getElementById("whatsapp").value.trim(),
+    program: pilihanProgram.value,
+    alasan: document.getElementById("alasan").value.trim()
+  };
+
+  try {
+    const { error } = await db
+      .from("pendaftaran_hts")
+      .insert([data]);
+
+    if (error) throw error;
+
+    status.textContent = "Pendaftaran berhasil dikirim!";
+    this.reset();
+    keterangan.textContent =
+      "Pilih program untuk melihat keterangan pendaftaran.";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent =
+      "Pendaftaran gagal. Silakan coba kembali.";
+  }
 });
 </script>
+
 
 <section class="hero" id="beranda">
   <small>ILMU • KARAKTER • AKSI</small>

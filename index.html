@@ -61,6 +61,138 @@ footer span{color:var(--gold)}
 </header>
 
 <main>
+  
+<section id="pendaftaran" class="registration">
+  <div class="container">
+    <h2>Pendaftaran HTS</h2>
+    <p>
+      Mari belajar, bertumbuh, bergerak, dan berdampak
+      bersama Healing Talks Foundation.
+    </p>
+
+    <form id="formPendaftaran">
+      <label for="nama">Nama Lengkap</label>
+      <input type="text" id="nama" name="nama"
+        placeholder="Masukkan nama lengkap" required>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email"
+        placeholder="Masukkan email aktif" required>
+
+      <label for="whatsapp">Nomor WhatsApp</label>
+      <input type="tel" id="whatsapp" name="whatsapp"
+        placeholder="Masukkan nomor WhatsApp" required>
+
+      <label for="program">Pilih Program HTS</label>
+      <select id="program" name="program" required>
+        <option value="">-- Pilih Program --</option>
+        <option value="Fata Quran Academy">Fata Quran Academy</option>
+        <option value="Sharing Time">Sharing Time</option>
+        <option value="Kelas Bener Bareng">Kelas Bener Bareng</option>
+        <option value="Public Speaking">Public Speaking</option>
+        <option value="Youth Development">Youth Development</option>
+        <option value="Social Movement">Social Movement</option>
+        <option value="Volunteer HTS">Volunteer HTS</option>
+      </select>
+
+      <div id="keteranganProgram">
+        <p>Pilih program untuk melihat keterangan pendaftaran.</p>
+      </div>
+
+      <label for="alasan">Alasan Bergabung</label>
+      <textarea id="alasan" name="alasan"
+        placeholder="Ceritakan alasan kamu ingin bergabung"
+        required></textarea>
+
+      <button type="submit">Kirim Pendaftaran</button>
+      <p id="statusPendaftaran"></p>
+    </form>
+  </div>
+</section>
+
+<style>
+.registration {
+  padding: 60px 20px;
+  background: #f5f6fa;
+  color: #17233f;
+}
+.registration .container {
+  max-width: 700px;
+  margin: auto;
+}
+.registration h2 {
+  text-align: center;
+  color: #14213d;
+}
+.registration form {
+  display: grid;
+  gap: 12px;
+  margin-top: 25px;
+}
+.registration input,
+.registration select,
+.registration textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d5d9e2;
+  border-radius: 8px;
+  font: inherit;
+  box-sizing: border-box;
+}
+.registration textarea {
+  min-height: 110px;
+}
+.registration button {
+  padding: 14px;
+  background: #14213d;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#keteranganProgram {
+  padding: 12px;
+  background: #fff;
+  border-left: 3px solid #c5a45b;
+  border-radius: 5px;
+}
+</style>
+
+<script>
+const pilihanProgram = document.getElementById("program");
+const keterangan = document.getElementById("keteranganProgram");
+
+const deskripsiProgram = {
+  "Fata Quran Academy":
+    "Pendaftaran peserta pembelajaran Al-Qur'an dan bimbingan membaca Al-Qur'an.",
+  "Sharing Time":
+    "Pendaftaran peserta kegiatan berbagi wawasan, pengalaman, dan inspirasi.",
+  "Kelas Bener Bareng":
+    "Pendaftaran peserta kelas pembelajaran dan pengembangan pengetahuan.",
+  "Public Speaking":
+    "Pendaftaran peserta pelatihan komunikasi dan berbicara di depan umum.",
+  "Youth Development":
+    "Pendaftaran peserta pengembangan karakter, kepemimpinan, dan potensi diri.",
+  "Social Movement":
+    "Pendaftaran peserta kegiatan sosial dan gerakan kemasyarakatan.",
+  "Volunteer HTS":
+    "Pendaftaran calon relawan yang ingin berkontribusi dalam kegiatan HTS."
+};
+
+pilihanProgram.addEventListener("change", function() {
+  const pilihan = this.value;
+  keterangan.textContent = deskripsiProgram[pilihan] ||
+    "Pilih program untuk melihat keterangan pendaftaran.";
+});
+
+document.getElementById("formPendaftaran")
+.addEventListener("submit", function(event) {
+  event.preventDefault();
+  document.getElementById("statusPendaftaran").textContent =
+    "Formulir sudah diisi. Sistem penyimpanan pendaftaran akan diaktifkan setelah database terhubung.";
+});
+</script>
+
 <section class="hero" id="beranda">
   <small>ILMU • KARAKTER • AKSI</small>
   <h1>HEALING TALKS FOUNDATION</h1>

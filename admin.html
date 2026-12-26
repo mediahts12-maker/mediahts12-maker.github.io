@@ -252,5 +252,155 @@ logout.addEventListener("click", async () => {
 
 periksaAkses();
 </script>
+  <section id="manajemenVolunteer" class="card">
+  <h2>Manajemen Volunteer HTS</h2>
+  <p>Atur hak akses setiap Volunteer.</p>
+
+  <label>Pilih Volunteer</label>
+  <select id="pilihVolunteer">
+    <option value="">Memuat akun...</option>
+  </select>
+
+  <div id="daftarIzin"></div>
+
+  <button type="button" onclick="simpanIzinVolunteer()">
+    Simpan Hak Akses
+  </button>
+
+  <p id="pesanIzin"></p>
+</section>
+
+<script>
+async function muatManajemenVolunteer() {
+  const { data, error } = await db
+    .from("profil_akses")
+    .select("id,nama")
+    .eq("peran", "volunteer");
+
+  if (error) {
+    document.getElementById("pesanIzin").textContent = error.message;
+    return;
+  }
+
+  const pilih = document.getElementById("pilihVolunteer");
+  pilih.innerHTML = '<option value="">Pilih Volunteer</option>';
+
+  data.forEach(a => {
+    const opsi = document.createElement("option");
+    opsi.value = a.id;
+    opsi.textContent = a.nama || "Volunteer";
+    pilih.appendChild(opsi);
+  });
+
+  pilih.onchange = tampilkanIzinVolunteer;
+}
+
+async function tampilkanIzinVolunteer() {
+  const userId = document.getElementById("pilihVolunteer").value;
+  const wadah = document.getElementById("daftarIzin");
+
+  if (!userId) return;
+
+  const { data: fitur, error } = await db
+    .from("daftar_fitur_hts")
+    .select("*");
+
+  if (error) {
+    document.getElementById("pesanIzin").textContent = error.message;
+    return;
+  }
+
+  const { data: izin, error: errorIzin } = await db
+    .from("izin_akses_hts")
+    .select("*")
+    .eq("user_id", userId);
+
+  if (errorIzin) {
+    document.getElementById("pesanIzin").textContent = errorIzin.message;
+    return;
+  }
+
+  wadah.replaceChildren();
+
+  fitur.forEach(f => {
+    const data = izin.find(i => i.fitur === f.kode) || {};
+    const bagian = document.createElement("div");
+
+    const judul = document.createElement("h3");
+    judul.textContent = f.nama;
+    bagian.appendChild(judul);
+
+    ["boleh_lihat","boleh_tambah","boleh_edit","boleh_hapus"]
+      .forEach(k => {
+        const label = document.createElement("label");
+        const cek = document.createElement("input");
+
+        cek.type = "checkbox";
+        cek.dataset.fitur = f.kode;
+        cek.dataset.izin = k;
+        cek.checked = data[k] === true;
+        cek.style.width = "auto";
+
+        label.append(cek, " " + k.replace("boleh_", ""));
+        bagian.appendChild(label);
+      });
+
+    wadah.appendChild(bagian);
+  });
+}
+
+async function simpanIzinVolunteer() {
+  const userId = document.getElementById("pilihVolunteer").value;
+  const pesan = document.getElementById("pesanIzin");
+
+  if (!userId) {
+    pesan.textContent = "Pilih Volunteer terlebih dahulu.";
+    return;
+  }
+
+  const { data: admin, error: errorAdmin } = await db
+    .from("profil_akses")
+    .select("id")
+    .eq("peran", "admin")
+    .limit(1)
+    .single();
+
+  if (errorAdmin || !admin) {
+    pesan.textContent = "Akun Admin tidak ditemukan.";
+    return;
+  }
+
+  const fitur = [...new Set(
+    [...document.querySelectorAll("#daftarIzin input")]
+      .map(c => c.dataset.fitur)
+  )];
+
+  for (const kode of fitur) {
+    const izin = {};
+
+    document.querySelectorAll(
+      '#daftarIzin input[data-fitur="' + kode + '"]'
+    ).forEach(c => {
+      izin[c.dataset.izin] = c.checked;
+    });
+
+    const { error } = await db
+      .from("izin_akses_hts")
+      .upsert({
+        user_id: userId,
+        fitur: kode,
+        ...izin,
+        diberikan_oleh: admin.id
+      }, { onConflict: "user_id,fitur" });
+
+    if (error) {
+      pesan.textContent = error.message;
+      return;
+    }
+  }
+
+  pesan.textContent = "Hak akses berhasil disimpan.";
+}
+</script>
 </body>
 </html>

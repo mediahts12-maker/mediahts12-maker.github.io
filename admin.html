@@ -137,7 +137,10 @@ async function periksaAkses(){
   dashboard.classList.remove("hidden");
   logout.classList.remove("hidden");
 
-  await muatData();
+    await muatData();
+  await muatManajemenVolunteer();
+
+  document.getElementById("manajemenVolunteer").style.display = "block";
 }
 
 function tampilLogin(){
@@ -252,7 +255,7 @@ logout.addEventListener("click", async () => {
 
 periksaAkses();
 </script>
-  <section id="manajemenVolunteer" class="card">
+  <section id="manajemenVolunteer" class="card" style="display:none;">
   <h2>Manajemen Volunteer HTS</h2>
   <p>Atur hak akses setiap Volunteer.</p>
 
@@ -272,6 +275,41 @@ periksaAkses();
 
 <script>
 async function muatManajemenVolunteer() {
+  const pilih = document.getElementById("pilihVolunteer");
+  const pesanIzin = document.getElementById("pesanIzin");
+
+  pilih.innerHTML = '<option value="">Sedang memuat...</option>';
+  pesanIzin.textContent = "";
+
+  const { data: akun, error } = await db
+    .from("profil_akses")
+    .select("id,nama,peran")
+    .eq("peran", "volunteer");
+
+  if (error) {
+    pilih.innerHTML = '<option value="">Gagal memuat akun</option>';
+    pesanIzin.textContent = "Error: " + error.message;
+    return;
+  }
+
+  pilih.innerHTML = '<option value="">Pilih Volunteer</option>';
+
+  if (!akun || akun.length === 0) {
+    pilih.innerHTML = '<option value="">Belum ada Volunteer</option>';
+    pesanIzin.textContent = "Belum ditemukan akun Volunteer.";
+    return;
+  }
+
+  akun.forEach(a => {
+    const opsi = document.createElement("option");
+    opsi.value = a.id;
+    opsi.textContent = a.nama || "Volunteer HTS";
+    pilih.appendChild(opsi);
+  });
+
+  pilih.onchange = tampilkanIzinVolunteer;
+  pesanIzin.textContent = akun.length + " akun Volunteer ditemukan.";
+}
   const { data, error } = await db
     .from("profil_akses")
     .select("id,nama")

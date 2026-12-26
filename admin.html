@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HTS Admin Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#17233c}
@@ -17,13 +18,14 @@ input,select,button{padding:11px;border:1px solid #ddd;border-radius:8px;font-si
 input{width:100%;margin:8px 0 15px}
 button{background:#142344;color:white;border:0;cursor:pointer}
 button:hover{opacity:.85}
+button:disabled{opacity:.5;cursor:not-allowed}
 .hidden{display:none!important}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
 .stat{background:#142344;color:white;padding:20px;border-radius:12px}
 .stat strong{display:block;font-size:27px;color:#e4bd69;margin-top:8px}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:700px}
-th,td{padding:12px;border-bottom:1px solid #eee;text-align:left}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
 th{background:#f5f5f5}
 .permission{border:1px solid #e5e7eb;padding:15px;border-radius:10px;margin:12px 0}
 .permission h3{margin-top:0}
@@ -32,9 +34,18 @@ th{background:#f5f5f5}
 .message{margin-top:12px;font-size:14px}
 .danger{background:#a83232}
 .gold{background:#a87920}
-@media(max-width:600px){header{padding:16px}main{margin:18px auto}.card{padding:16px}}
+.success{background:#187443}
+.action-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.action-buttons button{font-size:12px;padding:9px}
+.status{font-weight:bold}
+@media(max-width:600px){
+ header{padding:16px}
+ main{margin:18px auto}
+ .card{padding:16px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -44,39 +55,53 @@ th{background:#f5f5f5}
 
 <main>
 
+<!-- LOGIN -->
 <section id="login" class="card">
 <h2>Login Admin HTS</h2>
 <p>Masuk menggunakan akun Admin resmi.</p>
+
 <form id="loginForm">
 <label>Email</label>
 <input id="email" type="email" required>
+
 <label>Password</label>
 <input id="password" type="password" required>
+
 <button type="submit">Masuk Dashboard</button>
 </form>
+
 <p id="pesanLogin" class="message"></p>
 </section>
 
+<!-- DASHBOARD -->
 <section id="dashboard" class="hidden">
+
 <h2>Dashboard Pengelolaan HTS</h2>
 <p>Healing Talks Foundation • Ilmu, Karakter, Aksi</p>
 
 <div class="stats">
-<div class="stat">Total Pendaftar<strong id="total">0</strong></div>
+<div class="stat">Total Pendaftar HTS<strong id="total">0</strong></div>
 <div class="stat">Menunggu<strong id="menunggu">0</strong></div>
 <div class="stat">Diterima<strong id="diterima">0</strong></div>
 </div>
 
+<!-- PENDAFTARAN PROGRAM -->
 <section class="card" style="margin-top:22px">
-<h3>Data Pendaftaran HTS</h3>
+<h3>Data Pendaftaran Program HTS</h3>
+
 <button id="tombolMuat">Muat Ulang Data</button>
 <p id="hasil" class="message"></p>
+
 <div class="table-wrap">
 <table>
 <thead>
 <tr>
-<th>Nama</th><th>Email</th><th>WhatsApp</th>
-<th>Program</th><th>Status</th><th>Aksi</th>
+<th>Nama</th>
+<th>Email</th>
+<th>WhatsApp</th>
+<th>Program</th>
+<th>Status</th>
+<th>Aksi</th>
 </tr>
 </thead>
 <tbody id="daftar"></tbody>
@@ -84,42 +109,95 @@ th{background:#f5f5f5}
 </div>
 </section>
 
+<!-- PENDAFTARAN VOLUNTEER -->
+<section class="card">
+<h2>Manajemen Pendaftaran Volunteer</h2>
+<p>Periksa dan proses calon Volunteer Healing Talks Foundation.</p>
+
+<button id="tombolMuatPendaftaran" class="gold">
+Muat Ulang Pendaftar Volunteer
+</button>
+
+<p id="pesanPendaftaranVolunteer" class="message"></p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Nama</th>
+<th>Email</th>
+<th>WhatsApp</th>
+<th>Instagram</th>
+<th>Alasan Bergabung</th>
+<th>Status</th>
+<th>Aksi</th>
+</tr>
+</thead>
+<tbody id="daftarVolunteer"></tbody>
+</table>
+</div>
+</section>
+
+<!-- MANAJEMEN HAK AKSES -->
 <section id="manajemenVolunteer" class="card">
-<h2>Manajemen Volunteer HTS</h2>
+<h2>Manajemen Hak Akses Volunteer</h2>
 <p>Atur hak akses setiap akun Volunteer.</p>
 
 <label for="pilihVolunteer">Pilih Akun Volunteer</label>
+
 <select id="pilihVolunteer" style="width:100%">
 <option value="">Memuat akun...</option>
 </select>
 
 <div id="daftarIzin"></div>
 
-<button id="tombolSimpanIzin" type="button">Simpan Hak Akses</button>
-<button id="tombolMuatVolunteer" type="button" class="gold">Muat Ulang Volunteer</button>
+<button id="tombolSimpanIzin" type="button">
+Simpan Hak Akses
+</button>
+
+<button id="tombolMuatVolunteer" type="button" class="gold">
+Muat Ulang Volunteer
+</button>
+
 <p id="pesanIzin" class="message"></p>
 </section>
+
 </section>
 </main>
 
 <script>
+
+// ==================================
 // KONFIGURASI SUPABASE
+// ==================================
+
 const SUPABASE_URL = "https://laahngaoctpslkwindfw.supabase.co";
+
 const SUPABASE_KEY = "sb_publishable_p1UevIMjRwZ7DXgF-FzsLg_9ffaZgMo";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
 const $ = id => document.getElementById(id);
 
 const login = $("login");
 const dashboard = $("dashboard");
 const logout = $("logout");
+
 const pesanLogin = $("pesanLogin");
 const hasil = $("hasil");
+
 const pilihVolunteer = $("pilihVolunteer");
 const daftarIzin = $("daftarIzin");
 const pesanIzin = $("pesanIzin");
 
 let fiturCache = [];
+
+// ==================================
+// LOGIN DAN PEMERIKSAAN ADMIN
+// ==================================
 
 function tampilLogin(){
  login.classList.remove("hidden");
@@ -128,28 +206,36 @@ function tampilLogin(){
 }
 
 async function periksaAkses(){
+
  try{
-  const {data:{user},error:userError}=await db.auth.getUser();
+
+  const {data:{user},error:userError} =
+   await db.auth.getUser();
 
   if(userError || !user){
    tampilLogin();
    return;
   }
 
-  const {data,error}=await db.from("profil_akses")
-   .select("peran").eq("id",user.id).single();
+  const {data,error} = await db
+   .from("profil_akses")
+   .select("peran")
+   .eq("id",user.id)
+   .single();
 
   if(error){
    await db.auth.signOut();
    tampilLogin();
-   pesanLogin.textContent="Gagal memeriksa profil: "+error.message;
+   pesanLogin.textContent =
+    "Gagal memeriksa profil: "+error.message;
    return;
   }
 
-  if(data?.peran!=="admin"){
+  if(data?.peran !== "admin"){
    await db.auth.signOut();
    tampilLogin();
-   pesanLogin.textContent="Akses ditolak. Akun bukan Admin HTS.";
+   pesanLogin.textContent =
+    "Akses ditolak. Akun bukan Admin HTS.";
    return;
   }
 
@@ -159,259 +245,638 @@ async function periksaAkses(){
 
   await muatData();
   await muatManajemenVolunteer();
+  await muatPendaftaranVolunteer();
 
  }catch(e){
+
   tampilLogin();
-  pesanLogin.textContent="Terjadi kesalahan: "+e.message;
+  pesanLogin.textContent =
+   "Terjadi kesalahan: "+e.message;
+
  }
 }
 
+// ==================================
 // LOGIN
+// ==================================
+
 $("loginForm").addEventListener("submit",async e=>{
+
  e.preventDefault();
+
  pesanLogin.textContent="Memeriksa akun...";
 
  const {error}=await db.auth.signInWithPassword({
+
   email:$("email").value.trim(),
+
   password:$("password").value
+
  });
 
  if(error){
-  pesanLogin.textContent="Login gagal: "+error.message;
+
+  pesanLogin.textContent =
+   "Login gagal: "+error.message;
+
   return;
+
  }
 
  await periksaAkses();
+
 });
 
-// DATA PENDAFTARAN
+// ==================================
+// DATA PENDAFTARAN PROGRAM HTS
+// ==================================
+
 async function muatData(){
+
  hasil.textContent="Memuat data...";
 
- const {data,error}=await db.from("pendaftaran_hts")
-  .select("*").order("created_at",{ascending:false});
+ const {data,error}=await db
+  .from("pendaftaran_hts")
+  .select("*")
+  .order("created_at",{ascending:false});
 
  if(error){
-  hasil.textContent="Gagal memuat data: "+error.message;
+
+  hasil.textContent =
+   "Gagal memuat data: "+error.message;
+
   return;
+
  }
 
  $("total").textContent=data.length;
- $("menunggu").textContent=data.filter(x=>x.status==="Menunggu").length;
- $("diterima").textContent=data.filter(x=>x.status==="Diterima").length;
+
+ $("menunggu").textContent=
+  data.filter(x=>x.status==="Menunggu").length;
+
+ $("diterima").textContent=
+  data.filter(x=>x.status==="Diterima").length;
 
  const tbody=$("daftar");
+
  tbody.replaceChildren();
 
  data.forEach(item=>{
+
   const tr=document.createElement("tr");
 
-  [item.nama,item.email,item.whatsapp,item.program].forEach(value=>{
+  [
+   item.nama,
+   item.email,
+   item.whatsapp,
+   item.program
+  ].forEach(value=>{
+
    const td=document.createElement("td");
+
    td.textContent=value||"-";
+
    tr.appendChild(td);
+
   });
 
   const tdStatus=document.createElement("td");
+
   const select=document.createElement("select");
 
   ["Menunggu","Diterima","Ditolak"].forEach(s=>{
+
    const op=document.createElement("option");
+
    op.value=s;
    op.textContent=s;
    op.selected=item.status===s;
+
    select.appendChild(op);
+
   });
 
-  select.addEventListener("change",()=>ubahStatus(item.id,select.value));
+  select.addEventListener("change",()=>{
+
+   ubahStatus(item.id,select.value);
+
+  });
+
   tdStatus.appendChild(select);
+
   tr.appendChild(tdStatus);
 
   const tdAksi=document.createElement("td");
+
   const btn=document.createElement("button");
+
   btn.textContent="Hapus";
   btn.className="danger";
-  btn.addEventListener("click",()=>hapusData(item.id));
+
+  btn.addEventListener("click",()=>{
+
+   hapusData(item.id);
+
+  });
+
   tdAksi.appendChild(btn);
+
   tr.appendChild(tdAksi);
 
   tbody.appendChild(tr);
+
  });
 
  hasil.textContent="Data berhasil dimuat.";
+
 }
 
 async function ubahStatus(id,status){
- const {error}=await db.from("pendaftaran_hts")
-  .update({status}).eq("id",id);
 
- if(error){alert("Gagal: "+error.message);return;}
+ const {error}=await db
+  .from("pendaftaran_hts")
+  .update({status})
+  .eq("id",id);
+
+ if(error){
+
+  alert("Gagal: "+error.message);
+
+  return;
+
+ }
+
  await muatData();
+
 }
 
 async function hapusData(id){
+
  if(!confirm("Yakin ingin menghapus pendaftaran ini?"))return;
 
- const {error}=await db.from("pendaftaran_hts")
-  .delete().eq("id",id);
-
- if(error){alert("Gagal menghapus: "+error.message);return;}
- await muatData();
-}
-
-// MANAJEMEN VOLUNTEER
-async function muatManajemenVolunteer(){
- pilihVolunteer.innerHTML='<option value="">Memuat akun...</option>';
- daftarIzin.replaceChildren();
- pesanIzin.textContent="Mengambil data Volunteer...";
-
- const {data:akun,error}=await db.from("profil_akses")
-  .select("id,nama,peran").eq("peran","volunteer");
+ const {error}=await db
+  .from("pendaftaran_hts")
+  .delete()
+  .eq("id",id);
 
  if(error){
-  pilihVolunteer.innerHTML='<option value="">Gagal memuat akun</option>';
-  pesanIzin.textContent="Kesalahan akun Volunteer: "+error.message;
+
+  alert("Gagal menghapus: "+error.message);
+
   return;
+
  }
 
- pilihVolunteer.innerHTML='<option value="">Pilih Volunteer</option>';
+ await muatData();
+
+}
+
+// ==================================
+// PENDAFTARAN VOLUNTEER
+// ==================================
+
+async function muatPendaftaranVolunteer(){
+
+ const tbody=$("daftarVolunteer");
+ const pesan=$("pesanPendaftaranVolunteer");
+
+ tbody.replaceChildren();
+
+ pesan.textContent="Memuat pendaftaran Volunteer...";
+
+ const {data,error}=await db
+  .from("pendaftaran_volunteer")
+  .select("*")
+  .order("created_at",{ascending:false});
+
+ if(error){
+
+  pesan.textContent =
+   "Gagal mengambil pendaftaran: "+error.message;
+
+  return;
+
+ }
+
+ if(!data || data.length===0){
+
+  pesan.textContent="Belum ada pendaftaran Volunteer.";
+
+  return;
+
+ }
+
+ data.forEach(item=>{
+
+  const tr=document.createElement("tr");
+
+  const kolom=[
+   item.nama,
+   item.email,
+   item.whatsapp,
+   item.instagram,
+   item.alasan
+  ];
+
+  kolom.forEach(value=>{
+
+   const td=document.createElement("td");
+
+   td.textContent=value||"-";
+
+   tr.appendChild(td);
+
+  });
+
+  const tdStatus=document.createElement("td");
+
+  tdStatus.textContent=item.status||"Menunggu";
+
+  tdStatus.className="status";
+
+  tr.appendChild(tdStatus);
+
+  const tdAksi=document.createElement("td");
+
+  const aksi=document.createElement("div");
+
+  aksi.className="action-buttons";
+
+  if(item.status==="Menunggu"){
+
+   const setuju=document.createElement("button");
+
+   setuju.textContent="Setujui";
+   setuju.className="success";
+
+   setuju.addEventListener("click",()=>{
+
+    prosesVolunteer(item.id,"Disetujui");
+
+   });
+
+   const tolak=document.createElement("button");
+
+   tolak.textContent="Tolak";
+   tolak.className="danger";
+
+   tolak.addEventListener("click",()=>{
+
+    prosesVolunteer(item.id,"Ditolak");
+
+   });
+
+   aksi.append(setuju,tolak);
+
+  }else{
+
+   const label=document.createElement("span");
+
+   label.textContent="Sudah diproses";
+
+   aksi.appendChild(label);
+
+  }
+
+  tdAksi.appendChild(aksi);
+
+  tr.appendChild(tdAksi);
+
+  tbody.appendChild(tr);
+
+ });
+
+ pesan.textContent=
+  data.length+" pendaftaran Volunteer ditemukan.";
+
+}
+
+// ==================================
+// PROSES PERSETUJUAN VOLUNTEER
+// ==================================
+
+async function prosesVolunteer(id,status){
+
+ const konfirmasi=status==="Disetujui"
+  ? "Setujui pendaftaran Volunteer ini?"
+  : "Tolak pendaftaran Volunteer ini?";
+
+ if(!confirm(konfirmasi))return;
+
+ $("pesanPendaftaranVolunteer").textContent=
+  "Memproses pendaftaran...";
+
+ const {data,error}=await db.rpc(
+  "proses_pendaftaran_volunteer",
+  {
+   p_id:id,
+   p_status:status
+  }
+ );
+
+ if(error){
+
+  $("pesanPendaftaranVolunteer").textContent=
+   "Gagal memproses: "+error.message;
+
+  return;
+
+ }
+
+ $("pesanPendaftaranVolunteer").textContent=
+  data||"Pendaftaran berhasil diproses.";
+
+ await muatPendaftaranVolunteer();
+
+ await muatManajemenVolunteer();
+
+}
+
+// ==================================
+// MANAJEMEN AKUN VOLUNTEER
+// ==================================
+
+async function muatManajemenVolunteer(){
+
+ pilihVolunteer.innerHTML=
+  '<option value="">Memuat akun...</option>';
+
+ daftarIzin.replaceChildren();
+
+ pesanIzin.textContent=
+  "Mengambil data Volunteer...";
+
+ const {data:akun,error}=await db
+  .from("profil_akses")
+  .select("id,nama,peran")
+  .eq("peran","volunteer");
+
+ if(error){
+
+  pilihVolunteer.innerHTML=
+   '<option value="">Gagal memuat akun</option>';
+
+  pesanIzin.textContent=
+   "Kesalahan akun Volunteer: "+error.message;
+
+  return;
+
+ }
+
+ pilihVolunteer.innerHTML=
+  '<option value="">Pilih Volunteer</option>';
 
  if(!akun || akun.length===0){
-  pilihVolunteer.innerHTML='<option value="">Belum ada Volunteer</option>';
-  pesanIzin.textContent="Belum ditemukan akun Volunteer.";
+
+  pilihVolunteer.innerHTML=
+   '<option value="">Belum ada Volunteer</option>';
+
+  pesanIzin.textContent=
+   "Belum ditemukan akun Volunteer.";
+
   return;
+
  }
 
  akun.forEach(a=>{
+
   const op=document.createElement("option");
+
   op.value=a.id;
+
   op.textContent=a.nama||"Volunteer HTS";
+
   pilihVolunteer.appendChild(op);
+
  });
 
- pesanIzin.textContent=akun.length+" akun Volunteer ditemukan.";
+ pesanIzin.textContent=
+  akun.length+" akun Volunteer ditemukan.";
+
 }
 
-// MENAMPILKAN IZIN
+// ==================================
+// MENAMPILKAN HAK AKSES
+// ==================================
+
 async function tampilkanIzinVolunteer(){
+
  const userId=pilihVolunteer.value;
+
  daftarIzin.replaceChildren();
+
  fiturCache=[];
 
  if(!userId)return;
 
  pesanIzin.textContent="Memuat pengaturan izin...";
 
- const {data:fitur,error}=await db.from("daftar_fitur_hts")
+ const {data:fitur,error}=await db
+  .from("daftar_fitur_hts")
   .select("kode,nama,keterangan");
 
  if(error){
-  pesanIzin.textContent="Gagal memuat fitur: "+error.message;
+
+  pesanIzin.textContent=
+   "Gagal memuat fitur: "+error.message;
+
   return;
+
  }
 
- const {data:izin,error:errorIzin}=await db.from("izin_akses_hts")
-  .select("*").eq("user_id",userId);
+ const {data:izin,error:errorIzin}=await db
+  .from("izin_akses_hts")
+  .select("*")
+  .eq("user_id",userId);
 
  if(errorIzin){
-  pesanIzin.textContent="Gagal memuat izin: "+errorIzin.message;
+
+  pesanIzin.textContent=
+   "Gagal memuat izin: "+errorIzin.message;
+
   return;
+
  }
 
  fiturCache=fitur||[];
 
  fiturCache.forEach(f=>{
+
   const saved=izin.find(i=>i.fitur===f.kode)||{};
+
   const box=document.createElement("div");
+
   box.className="permission";
 
   const h=document.createElement("h3");
+
   h.textContent=f.nama;
+
   box.appendChild(h);
 
   if(f.keterangan){
+
    const p=document.createElement("p");
+
    p.textContent=f.keterangan;
+
    box.appendChild(p);
+
   }
 
-  [["boleh_lihat","Lihat"],["boleh_tambah","Tambah"],
-   ["boleh_edit","Edit"],["boleh_hapus","Hapus"]].forEach(([key,labelText])=>{
-    const label=document.createElement("label");
-    const input=document.createElement("input");
-    input.type="checkbox";
-    input.dataset.fitur=f.kode;
-    input.dataset.izin=key;
-    input.checked=saved[key]===true;
-    label.append(input,labelText);
-    box.appendChild(label);
-   });
+  [
+   ["boleh_lihat","Lihat"],
+   ["boleh_tambah","Tambah"],
+   ["boleh_edit","Edit"],
+   ["boleh_hapus","Hapus"]
+  ].forEach(([key,labelText])=>{
+
+   const label=document.createElement("label");
+
+   const input=document.createElement("input");
+
+   input.type="checkbox";
+
+   input.dataset.fitur=f.kode;
+
+   input.dataset.izin=key;
+
+   input.checked=saved[key]===true;
+
+   label.append(input,labelText);
+
+   box.appendChild(label);
+
+  });
 
   daftarIzin.appendChild(box);
+
  });
 
- pesanIzin.textContent="Pengaturan izin berhasil dimuat.";
+ pesanIzin.textContent=
+  "Pengaturan izin berhasil dimuat.";
+
 }
 
-// SIMPAN IZIN
+// ==================================
+// SIMPAN HAK AKSES
+// ==================================
+
 async function simpanIzinVolunteer(){
+
  const userId=pilihVolunteer.value;
 
  if(!userId){
-  pesanIzin.textContent="Pilih Volunteer terlebih dahulu.";
+
+  pesanIzin.textContent=
+   "Pilih Volunteer terlebih dahulu.";
+
   return;
+
  }
 
- const {data:{user},error:userError}=await db.auth.getUser();
+ const {data:{user},error:userError}=
+  await db.auth.getUser();
 
  if(userError||!user){
-  pesanIzin.textContent="Sesi Admin tidak ditemukan.";
+
+  pesanIzin.textContent=
+   "Sesi Admin tidak ditemukan.";
+
   return;
+
  }
 
  if(!fiturCache.length){
-  pesanIzin.textContent="Muat pengaturan izin terlebih dahulu.";
+
+  pesanIzin.textContent=
+   "Muat pengaturan izin terlebih dahulu.";
+
   return;
+
  }
 
  pesanIzin.textContent="Menyimpan hak akses...";
 
  for(const f of fiturCache){
+
   const izin={};
 
   daftarIzin.querySelectorAll(
    'input[data-fitur="'+f.kode+'"]'
-  ).forEach(c=>izin[c.dataset.izin]=c.checked);
+  ).forEach(c=>{
 
-  const {error}=await db.from("izin_akses_hts").upsert({
-   user_id:userId,
-   fitur:f.kode,
-   ...izin,
-   diberikan_oleh:user.id
-  },{onConflict:"user_id,fitur"});
+   izin[c.dataset.izin]=c.checked;
+
+  });
+
+  const {error}=await db
+   .from("izin_akses_hts")
+   .upsert({
+
+    user_id:userId,
+    fitur:f.kode,
+    ...izin,
+    diberikan_oleh:user.id
+
+   },{onConflict:"user_id,fitur"});
 
   if(error){
-   pesanIzin.textContent="Gagal menyimpan: "+error.message;
+
+   pesanIzin.textContent=
+    "Gagal menyimpan: "+error.message;
+
    return;
+
   }
+
  }
 
- pesanIzin.textContent="Hak akses berhasil disimpan.";
+ pesanIzin.textContent=
+  "Hak akses berhasil disimpan.";
+
 }
 
+// ==================================
 // TOMBOL
-$("tombolMuat").addEventListener("click",muatData);
-$("tombolMuatVolunteer").addEventListener("click",muatManajemenVolunteer);
-pilihVolunteer.addEventListener("change",tampilkanIzinVolunteer);
-$("tombolSimpanIzin").addEventListener("click",simpanIzinVolunteer);
+// ==================================
+
+$("tombolMuat").addEventListener(
+ "click",muatData
+);
+
+$("tombolMuatPendaftaran").addEventListener(
+ "click",muatPendaftaranVolunteer
+);
+
+$("tombolMuatVolunteer").addEventListener(
+ "click",muatManajemenVolunteer
+);
+
+pilihVolunteer.addEventListener(
+ "change",tampilkanIzinVolunteer
+);
+
+$("tombolSimpanIzin").addEventListener(
+ "click",simpanIzinVolunteer
+);
 
 logout.addEventListener("click",async()=>{
+
  await db.auth.signOut();
+
  daftarIzin.replaceChildren();
+
  tampilLogin();
+
 });
 
+// ==================================
+// MULAI APLIKASI
+// ==================================
+
 periksaAkses();
+
 </script>
 </body>
 </html>
